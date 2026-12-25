@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora Vale — Open World Courier</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#10251f;font-family:Inter,system-ui,sans-serif}canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 8px #0009}
+.card{position:absolute;background:#0b1d24b8;border:1px solid #ffffff33;border-radius:16px;padding:14px 16px;backdrop-filter:blur(8px)}
+#title{left:18px;top:18px}#title b{font-size:24px;letter-spacing:.04em}#title span{display:block;opacity:.85;margin-top:4px}
+#quest{left:18px;bottom:18px;max-width:390px;line-height:1.45}#quest b{color:#ffd166}
+#stats{right:18px;top:18px;text-align:right;line-height:1.5}kbd{background:#fff2;border-radius:5px;padding:1px 6px}
+#toast{left:50%;top:86px;transform:translateX(-50%);font-weight:700;color:#ffe9a8;opacity:0;transition:.3s}
+</style></head><body><canvas id="c"></canvas>
+<div id="hud"><div class="card" id="title"><b>AURORA VALE</b><span>Open-world courier • restore the five sky beacons</span></div>
+<div class="card" id="stats"></div><div class="card" id="toast"></div>
+<div class="card" id="quest"><b>Quest route</b><div id="objective"></div><div style="opacity:.85;margin-top:6px"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>E</kbd> enter / leave rover · <kbd>M</kbd> map · <kbd>R</kbd> restart</div></div></div>
+<script>
+"use strict";
+const W=3200,H=2200,c=document.getElementById('c'),x=c.getContext('2d');
+let vw,vh;function resize(){vw=c.width=innerWidth;vh=c.height=innerHeight}addEventListener('resize',resize);resize();
+// deterministic world generation
+let seed=20261224;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const landmarks=[
+ {name:'Ember Port',x:420,y:1720,color:'#ff9f68',icon:'⚓'},{name:'Glasswood',x:760,y:620,color:'#7ee2a8',icon:'♣'},
+ {name:'Sunspire',x:1600,y:420,color:'#ffd166',icon:'▲'},{name:'Mirror Lake',x:2250,y:980,color:'#7dd3fc',icon:'≈'},
+ {name:'Aurora Gate',x:2820,y:360,color:'#c4b5fd',icon:'✦'}];
+const trees=Array.from({length:520},()=>({x:rnd()*W,y:rnd()*H,s:.65+rnd()*1.15,hue:95+rnd()*55}));
+const rocks=Array.from({length:130},()=>({x:rnd()*W,y:rnd()*H,s:8+rnd()*28}));
+const flowers=Array.from({length:700},()=>({x:rnd()*W,y:rnd()*H,c:['#ffd166','#ff8fab','#c4b5fd','#fff'][Math.floor(rnd()*4)]}));
+const roads=[[420,1720,760,620],[760,620,1600,420],[1600,420,2250,980],[2250,980,2820,360],[420,1720,1600,1450],[1600,1450,2250,980],[1600,1450,1600,420]];
+let player,rover,keys={},done,start,showMap=false,toastUntil=0;
+function reset(){player={x:460,y:1660,vx:0,vy:0,dir:0,inRover:false};rover={x:545,y:1660,dir:0};done=landmarks.map(()=>false);start=performance.now();objective()}
+function objective(){const i=done.findIndex(v=>!v);document.getElementById('objective').textContent=i<0?'All beacons lit — Aurora Vale is awake. You win!':`Follow the golden route to ${landmarks[i].name} and stand in its beacon ring. (${done.filter(Boolean).length}/5)`}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;toastUntil=performance.now()+2600}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='m')showMap=!showMap;if(e.key.toLowerCase()==='r')reset();
+ if(e.key.toLowerCase()==='e'){if(player.inRover){player.inRover=false;player.x=rover.x+34;player.y=rover.y;toast('On foot')}else if(Math.hypot(player.x-rover.x,player.y-rover.y)<80){player.inRover=true;toast('Rover engaged — cross the vale faster')}}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function update(dt){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ const len=Math.hypot(dx,dy)||1,speed=player.inRover?430:(keys.shift?285:185);
+ if(dx||dy){player.dir=Math.atan2(dy,dx);player.x+=dx/len*speed*dt;player.y+=dy/len*speed*dt}
+ player.x=Math.max(35,Math.min(W-35,player.x));player.y=Math.max(35,Math.min(H-35,player.y));
+ if(player.inRover){rover.x=player.x;rover.y=player.y;rover.dir=player.dir}
+ landmarks.forEach((l,i)=>{if(!done[i]&&Math.hypot(player.x-l.x,player.y-l.y)<92){done[i]=true;toast(`Beacon lit: ${l.name}`);objective()}});
+ const secs=Math.floor((performance.now()-start)/1000);
+ document.getElementById('stats').innerHTML=`<b>${done.filter(Boolean).length} / 5 beacons</b><br>${player.inRover?'🚙 Rover':'🚶 On foot'} · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}<br>${Math.round(player.x)}, ${Math.round(player.y)}`;
+ if(performance.now()>toastUntil)document.getElementById('toast').style.opacity=0;}
+function line(a,b,w,col){x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+function draw(){const camX=Math.max(0,Math.min(W-vw,player.x-vw/2)),camY=Math.max(0,Math.min(H-vh,player.y-vh/2));
+ const g=x.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#79b7a5');g.addColorStop(1,'#2f6b4f');x.fillStyle=g;x.fillRect(0,0,vw,vh);
+ x.save();x.translate(-camX,-camY);
+ // lake + river
+ x.fillStyle='#38a3c7';x.beginPath();x.ellipse(2250,980,430,250,-.25,0,7);x.fill();
+ x.strokeStyle='#57b8d6';x.lineWidth=54;x.beginPath();x.moveTo(0,1250);x.bezierCurveTo(900,1050,1500,1320,2050,1080);x.stroke();
+ roads.forEach(r=>{line([r[0],r[1]],[r[2],r[3]],34,'#c9a86a');line([r[0],r[1]],[r[2],r[3]],3,'#fff3c4')});
+ flowers.forEach(f=>{x.fillStyle=f.c;x.fillRect(f.x,f.y,4,4)});
+ rocks.forEach(r=>{x.fillStyle='#77808a';x.beginPath();x.ellipse(r.x,r.y,r.s,r.s*.65,0,0,7);x.fill()});
+ trees.forEach(t=>{x.fillStyle='#5b3a24';x.fillRect(t.x-3*t.s,t.y,6*t.s,18*t.s);x.fillStyle=`hsl(${t.hue} 48% 30%)`;x.beginPath();x.arc(t.x,t.y-18*t.s,24*t.s,0,7);x.fill();x.fillStyle=`hsl(${t.hue} 55% 40%)`;x.beginPath();x.arc(t.x-10*t.s,t.y-28*t.s,16*t.s,0,7);x.fill()});
+ // quest route
+ const ti=done.findIndex(v=>!v);if(ti>=0){x.setLineDash([16,14]);line([player.x,player.y],[landmarks[ti].x,landmarks[ti].y],6,'#ffd166');x.setLineDash([])}
+ landmarks.forEach((l,i)=>{x.strokeStyle=done[i]?'#a7f3d0':'#ffd166';x.lineWidth=5;x.beginPath();x.arc(l.x,l.y,92,0,7);x.stroke();
+  x.fillStyle=l.color;x.beginPath();x.moveTo(l.x,l.y-105);x.lineTo(l.x-48,l.y+45);x.lineTo(l.x+48,l.y+45);x.closePath();x.fill();
+  x.fillStyle='#fff';x.font='bold 34px system-ui';x.textAlign='center';x.fillText(l.icon,l.x,l.y+8);
+  x.font='bold 25px system-ui';x.shadowColor='#000';x.shadowBlur=8;x.fillText(l.name,l.x,l.y+82);x.shadowBlur=0;
+  if(done[i]){const bg=x.createLinearGradient(l.x,l.y-320,l.x,l.y);bg.addColorStop(0,'transparent');bg.addColorStop(1,'#fff8');x.fillStyle=bg;x.fillRect(l.x-13,l.y-320,26,230)}});
+ // rover
+ x.save();x.translate(rover.x,rover.y);x.rotate(rover.dir);x.fillStyle='#1f2937';[[-24,-22],[24,-22],[-24,16],[24,16]].forEach(p=>x.fillRect(p[0],p[1],18,12));
+ x.fillStyle='#f97316';x.beginPath();x.roundRect(-38,-24,76,48,14);x.fill();x.fillStyle='#bae6fd';x.fillRect(-8,-17,30,34);x.restore();
+ if(!player.inRover){x.save();x.translate(player.x,player.y);x.rotate(player.dir);x.fillStyle='#fff';x.beginPath();x.arc(0,-8,15,0,7);x.fill();
+  x.fillStyle='#2563eb';x.beginPath();x.roundRect(-13,4,28,30,10);x.fill();x.fillStyle='#ffd166';x.fillRect(10,-3,24,7);x.restore()}
+ x.restore();
+ // minimap / full map
+ const mw=showMap?Math.min(760,vw-80):230,mh=mw*H/W,mx=vw-mw-18,my=vh-mh-18;
+ x.fillStyle='#0b1d24d9';x.beginPath();x.roundRect(mx,my,mw,mh,16);x.fill();x.strokeStyle='#ffffff55';x.stroke();
+ roads.forEach(r=>line([mx+r[0]/W*mw,my+r[1]/H*mh],[mx+r[2]/W*mw,my+r[3]/H*mh],showMap?5:2,'#c9a86a'));
+ landmarks.forEach((l,i)=>{x.fillStyle=done[i]?'#34d399':'#ffd166';x.beginPath();x.arc(mx+l.x/W*mw,my+l.y/H*mh,showMap?9:5,0,7);x.fill();
+  if(showMap){x.fillStyle='#fff';x.font='bold 17px system-ui';x.fillText(l.name,mx+l.x/W*mw,my+l.y/H*mh-14)}});
+ x.fillStyle='#fff';x.beginPath();x.arc(mx+player.x/W*mw,my+player.y/H*mh,7,0,7);x.fill();x.strokeStyle='#2563eb';x.lineWidth=3;x.stroke();
+ // aurora sky tint
+ const ag=x.createLinearGradient(0,0,vw,180);ag.addColorStop(0,'#34d39933');ag.addColorStop(.5,'#a78bfa2b');ag.addColorStop(1,'transparent');x.fillStyle=ag;x.fillRect(0,0,vw,190);}
+let last=performance.now();function frame(now){update(Math.min(.033,(now-last)/1000));last=now;draw();requestAnimationFrame(frame)}
+reset();requestAnimationFrame(frame);
+// exposed for deterministic self-test in Node-like harnesses
+window.__aurora={landmarks,roads,world:{W,H},reset,state:()=>({player,done:[...done]})};
+</script></body></html>

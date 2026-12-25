@@ -24,9 +24,10 @@ const landmarks=[
 const trees=Array.from({length:520},()=>({x:rnd()*W,y:rnd()*H,s:.65+rnd()*1.15,hue:95+rnd()*55}));
 const rocks=Array.from({length:130},()=>({x:rnd()*W,y:rnd()*H,s:8+rnd()*28}));
 const flowers=Array.from({length:700},()=>({x:rnd()*W,y:rnd()*H,c:['#ffd166','#ff8fab','#c4b5fd','#fff'][Math.floor(rnd()*4)]}));
+const shards=Array.from({length:14},(_,i)=>({x:260+rnd()*(W-520),y:220+rnd()*(H-440),got:false,phase:i*1.7}));
 const roads=[[420,1720,760,620],[760,620,1600,420],[1600,420,2250,980],[2250,980,2820,360],[420,1720,1600,1450],[1600,1450,2250,980],[1600,1450,1600,420]];
 let player,rover,keys={},done,start,showMap=false,toastUntil=0;
-function reset(){player={x:460,y:1660,vx:0,vy:0,dir:0,inRover:false};rover={x:545,y:1660,dir:0};done=landmarks.map(()=>false);start=performance.now();objective()}
+function reset(){player={x:460,y:1660,vx:0,vy:0,dir:0,inRover:false};rover={x:545,y:1660,dir:0};done=landmarks.map(()=>false);shards.forEach(s=>s.got=false);start=performance.now();objective()}
 function objective(){const i=done.findIndex(v=>!v);document.getElementById('objective').textContent=i<0?'All beacons lit — Aurora Vale is awake. You win!':`Follow the golden route to ${landmarks[i].name} and stand in its beacon ring. (${done.filter(Boolean).length}/5)`}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.opacity=1;toastUntil=performance.now()+2600}
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='m')showMap=!showMap;if(e.key.toLowerCase()==='r')reset();
@@ -39,7 +40,8 @@ function update(dt){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft
  if(player.inRover){rover.x=player.x;rover.y=player.y;rover.dir=player.dir}
  landmarks.forEach((l,i)=>{if(!done[i]&&Math.hypot(player.x-l.x,player.y-l.y)<92){done[i]=true;toast(`Beacon lit: ${l.name}`);objective()}});
  const secs=Math.floor((performance.now()-start)/1000);
- document.getElementById('stats').innerHTML=`<b>${done.filter(Boolean).length} / 5 beacons</b><br>${player.inRover?'🚙 Rover':'🚶 On foot'} · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}<br>${Math.round(player.x)}, ${Math.round(player.y)}`;
+ shards.forEach(s=>{if(!s.got&&Math.hypot(player.x-s.x,player.y-s.y)<46){s.got=true;toast(`Aurora shard ${shards.filter(v=>v.got).length} / ${shards.length}`)}});
+ document.getElementById('stats').innerHTML=`<b>${done.filter(Boolean).length} / 5 beacons</b> · ✦ ${shards.filter(s=>s.got).length}/${shards.length} shards<br>${player.inRover?'🚙 Rover':'🚶 On foot'} · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}<br>${Math.round(player.x)}, ${Math.round(player.y)}`;
  if(performance.now()>toastUntil)document.getElementById('toast').style.opacity=0;}
 function line(a,b,w,col){x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
 function draw(){const camX=Math.max(0,Math.min(W-vw,player.x-vw/2)),camY=Math.max(0,Math.min(H-vh,player.y-vh/2));
@@ -50,6 +52,7 @@ function draw(){const camX=Math.max(0,Math.min(W-vw,player.x-vw/2)),camY=Math.ma
  x.strokeStyle='#57b8d6';x.lineWidth=54;x.beginPath();x.moveTo(0,1250);x.bezierCurveTo(900,1050,1500,1320,2050,1080);x.stroke();
  roads.forEach(r=>{line([r[0],r[1]],[r[2],r[3]],34,'#c9a86a');line([r[0],r[1]],[r[2],r[3]],3,'#fff3c4')});
  flowers.forEach(f=>{x.fillStyle=f.c;x.fillRect(f.x,f.y,4,4)});
+ shards.forEach(s=>{if(s.got)return;const bob=Math.sin(performance.now()/420+s.phase)*7;x.save();x.translate(s.x,s.y+bob);x.rotate(performance.now()/900+s.phase);x.fillStyle='#a7f3d0';x.shadowColor='#34d399';x.shadowBlur=18;x.beginPath();x.moveTo(0,-20);x.lineTo(7,0);x.lineTo(0,20);x.lineTo(-7,0);x.closePath();x.fill();x.restore()});
  rocks.forEach(r=>{x.fillStyle='#77808a';x.beginPath();x.ellipse(r.x,r.y,r.s,r.s*.65,0,0,7);x.fill()});
  trees.forEach(t=>{x.fillStyle='#5b3a24';x.fillRect(t.x-3*t.s,t.y,6*t.s,18*t.s);x.fillStyle=`hsl(${t.hue} 48% 30%)`;x.beginPath();x.arc(t.x,t.y-18*t.s,24*t.s,0,7);x.fill();x.fillStyle=`hsl(${t.hue} 55% 40%)`;x.beginPath();x.arc(t.x-10*t.s,t.y-28*t.s,16*t.s,0,7);x.fill()});
  // quest route

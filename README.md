@@ -7,3 +7,7 @@ Open `game/index.html` in a desktop browser. Cross a 3200×2200 vale on foot or 
 No network requests, no external assets; all art is drawn in code on canvas.
 
 `vendor/makefun-game.ts` is copied unchanged from the kit; `main.ts` copies `game/` and `screenshots/` to the output directory and writes `dossier.json`. Screenshots are real renders of the game in a headless Chromium browser.
+
+[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/rincok80-prog/aurora-vale-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/rincok80-prog/aurora-vale-open-world/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
